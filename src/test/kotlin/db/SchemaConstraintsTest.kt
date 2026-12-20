@@ -10,7 +10,6 @@ import java.math.BigDecimal
 import java.sql.SQLException
 import java.sql.Timestamp
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -116,7 +115,7 @@ class SchemaConstraintsTest {
                     User(
                         id = UUID.randomUUID(),
                         name = "Дубликат",
-                        registrationDateTime = LocalDateTime.of(2024, 1, 1, 10, 0),
+                        registrationDateTime = utc(2024, 1, 1, 10, 0),
                         email = "UNIQUE@EXAMPLE.COM",
                         position = "Инженер",
                         role = "User",
@@ -131,7 +130,7 @@ class SchemaConstraintsTest {
                     User(
                         id = UUID.randomUUID(),
                         name = "Неверная роль",
-                        registrationDateTime = LocalDateTime.of(2024, 1, 1, 10, 0),
+                        registrationDateTime = utc(2024, 1, 1, 10, 0),
                         email = "bad-role@example.com",
                         position = "Инженер",
                         role = "SuperAdmin",
@@ -146,7 +145,7 @@ class SchemaConstraintsTest {
                     User(
                         id = UUID.randomUUID(),
                         name = "   ",
-                        registrationDateTime = LocalDateTime.of(2024, 1, 1, 10, 0),
+                        registrationDateTime = utc(2024, 1, 1, 10, 0),
                         email = "blank-name@example.com",
                         position = "Инженер",
                         role = "User",
@@ -168,14 +167,14 @@ class SchemaConstraintsTest {
         assertFailsWith<SQLException> {
             db.executeSql(
                 "UPDATE equipment SET written_off_at = ? WHERE id = ?",
-                Timestamp.valueOf(LocalDateTime.of(2024, 1, 1, 12, 0)),
+                Timestamp.from(utc(2024, 1, 1, 12, 0).toInstant()),
                 equipmentId.toString(),
             )
         }
 
         db.executeSql(
             "UPDATE equipment SET status = 'WRITTEN_OFF', written_off_at = ? WHERE id = ?",
-            Timestamp.valueOf(LocalDateTime.of(2024, 1, 1, 12, 0)),
+            Timestamp.from(utc(2024, 1, 1, 12, 0).toInstant()),
             equipmentId.toString(),
         )
         val equipment = db.equipmentService.getById(equipmentId)
@@ -245,7 +244,7 @@ class SchemaConstraintsTest {
             responsiblePerson.toString(),
             operation,
             "Текст",
-            Timestamp.valueOf(LocalDateTime.of(2024, 1, 1, 12, 0)),
+            Timestamp.from(utc(2024, 1, 1, 12, 0).toInstant()),
         )
     }
 

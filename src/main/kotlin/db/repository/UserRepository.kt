@@ -68,7 +68,7 @@ class UserRepository internal constructor(
             ).use { statement ->
                 statement.setString(1, user.id.toString())
                 statement.setString(2, user.name)
-                statement.setLocalDateTime(3, user.registrationDateTime)
+                statement.setOffsetDateTime(3, user.registrationDateTime)
                 statement.setString(4, user.email)
                 statement.setString(5, user.position)
                 statement.setString(6, user.role)

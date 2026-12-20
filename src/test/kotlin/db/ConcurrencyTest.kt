@@ -12,7 +12,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -38,7 +37,7 @@ class ConcurrencyTest {
     @Test
     fun `concurrent equipment creation stores all items and logs`() {
         val threads = 16
-        val baseTime = LocalDateTime.of(2024, 1, 1, 9, 0)
+        val baseTime = utc(2024, 1, 1, 9, 0)
 
         val results =
             runConcurrently(threads) { index ->
@@ -93,7 +92,7 @@ class ConcurrencyTest {
     fun `concurrent patches are serialized by row lock and all changes are logged`() {
         val threads = 8
         val created = db.createEquipment(admin.id)
-        val baseTime = LocalDateTime.of(2024, 2, 1, 10, 0)
+        val baseTime = utc(2024, 2, 1, 10, 0)
 
         val results =
             runConcurrently(threads) { index ->
@@ -160,7 +159,7 @@ class ConcurrencyTest {
                 location = "склад",
                 responsiblePerson = responsiblePerson,
                 operation = "Приобретение",
-                logDateTime = LocalDateTime.of(2024, 1, 1, 9, 0),
+                logDateTime = utc(2024, 1, 1, 9, 0),
             ),
         )
 

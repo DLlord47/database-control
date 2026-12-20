@@ -61,7 +61,7 @@ class LogRepository internal constructor(
                 statement.setString(3, log.responsiblePerson.toString())
                 statement.setString(4, log.operation)
                 statement.setString(5, log.text)
-                statement.setLocalDateTime(6, log.logDateTime)
+                statement.setOffsetDateTime(6, log.logDateTime)
                 statement.executeUpdate()
             }
     }

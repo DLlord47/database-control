@@ -7,8 +7,8 @@ import db.mapSqlException
 import db.model.RegisterUserCommand
 import db.model.User
 import db.repository.UserRepository
+import db.repository.toUtcMicros
 import java.sql.SQLException
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 
 class UserService internal constructor(
@@ -20,7 +20,7 @@ class UserService internal constructor(
             User(
                 id = UUID.randomUUID(),
                 name = command.name.trim(),
-                registrationDateTime = command.registrationDateTime.truncatedTo(ChronoUnit.MICROS),
+                registrationDateTime = command.registrationDateTime.toUtcMicros(),
                 email = command.email.trim().lowercase(),
                 position = command.position.trim(),
                 role = command.role,

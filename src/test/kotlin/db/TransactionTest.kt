@@ -5,7 +5,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.sql.SQLException
-import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -108,7 +107,7 @@ class TransactionTest {
         User(
             id = UUID.randomUUID(),
             name = name,
-            registrationDateTime = LocalDateTime.of(2024, 1, 1, 10, 0),
+            registrationDateTime = utc(2024, 1, 1, 10, 0),
             email = "tx-${UUID.randomUUID()}@example.com",
             position = "Инженер",
             role = "User",

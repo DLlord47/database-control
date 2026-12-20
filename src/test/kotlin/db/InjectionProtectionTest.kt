@@ -9,7 +9,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -180,7 +179,7 @@ class InjectionProtectionTest {
                     location = payload,
                     operation = "Перемещение",
                     text = payload,
-                    logDateTime = LocalDateTime.of(2024, 2, 1, 10, 0),
+                    logDateTime = utc(2024, 2, 1, 10, 0),
                 ),
             )
         assertNotNull(patch)

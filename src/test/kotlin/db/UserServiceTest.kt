@@ -6,7 +6,6 @@ import db.model.RegisterUserCommand
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import java.time.LocalDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -27,7 +26,7 @@ class UserServiceTest {
 
     @Test
     fun `registered user is stored, normalized and found by id and email`() {
-        val registrationTime = LocalDateTime.of(2024, 3, 1, 12, 30, 15, 123_456_000)
+        val registrationTime = utc(2024, 3, 1, 12, 30, 15, 123_456_000)
         val user =
             db.userService.register(
                 RegisterUserCommand(

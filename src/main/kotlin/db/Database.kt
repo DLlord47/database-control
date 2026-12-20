@@ -28,6 +28,8 @@ internal fun createDataSource(
             validationTimeout = 5_000
             isAutoCommit = true
             transactionIsolation = "TRANSACTION_READ_COMMITTED"
+            // All TIMESTAMP values are stored in UTC; convert on the client side.
+            connectionInitSql = "SET time_zone = '+00:00'"
         }
     return HikariDataSource(hikariConfig)
 }
@@ -108,6 +110,7 @@ object DatabaseMigrator {
                 .dataSource(config.jdbcUrl, config.migratorUser, config.migratorPassword)
                 .locations(MIGRATION_LOCATIONS)
                 .cleanDisabled(cleanDisabled)
+                .initSql("SET time_zone = '+00:00'")
         if (target != null) {
             configuration.target(target)
         }
@@ -125,7 +128,9 @@ internal fun mapSqlException(error: SQLException): RuntimeException {
     val sqlState = error.sqlState.orEmpty()
     val integrityViolation =
         sqlState.startsWith("23") ||
+            sqlState == "22003" ||
             error.errorCode == 1062 ||
+            error.errorCode == 1264 ||
             error.errorCode == 1451 ||
             error.errorCode == 1452 ||
             error.errorCode == 4025 ||

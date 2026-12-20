@@ -10,7 +10,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -39,7 +38,7 @@ class LogServiceTest {
                         responsiblePerson = admin.id,
                         operation = "Приобретение",
                         text = "Исходный текст",
-                        logDateTime = LocalDateTime.of(2024, 1, 1, 9, 0),
+                        logDateTime = utc(2024, 1, 1, 9, 0),
                     ),
                 ).logId
     }

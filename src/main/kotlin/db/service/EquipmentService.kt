@@ -16,13 +16,14 @@ import db.model.WriteOffResult
 import db.repository.EquipmentRepository
 import db.repository.LogRepository
 import db.repository.setLocalDate
-import db.repository.setLocalDateTime
+import db.repository.setOffsetDateTime
 import db.repository.setUuid
+import db.repository.toUtcMicros
 import db.translateSql
 import java.sql.SQLException
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.temporal.ChronoUnit
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 class EquipmentService internal constructor(
@@ -47,7 +48,7 @@ class EquipmentService internal constructor(
                     statement.setString(9, logId.toString())
                     statement.setString(10, command.operation)
                     statement.setString(11, command.text)
-                    statement.setLocalDateTime(12, command.logDateTime.truncatedTo(ChronoUnit.MICROS))
+                    statement.setOffsetDateTime(12, command.logDateTime.toUtcMicros())
                     statement.execute()
                 }
             }
@@ -104,7 +105,7 @@ class EquipmentService internal constructor(
                         responsiblePerson = actorId,
                         operation = command.operation,
                         text = command.text,
-                        logDateTime = command.logDateTime.truncatedTo(ChronoUnit.MICROS),
+                        logDateTime = command.logDateTime.toUtcMicros(),
                     )
                 logs.insert(connection, log)
                 PatchEquipmentResult(log.id)
@@ -120,7 +121,7 @@ class EquipmentService internal constructor(
         actorId: UUID,
         operation: String,
         text: String,
-        logDateTime: LocalDateTime = LocalDateTime.now(),
+        logDateTime: OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC),
     ): WriteOffResult {
         val logId = UUID.randomUUID()
         try {
@@ -131,7 +132,7 @@ class EquipmentService internal constructor(
                     statement.setString(3, logId.toString())
                     statement.setString(4, operation)
                     statement.setString(5, text)
-                    statement.setLocalDateTime(6, logDateTime.truncatedTo(ChronoUnit.MICROS))
+                    statement.setOffsetDateTime(6, logDateTime.toUtcMicros())
                     statement.execute()
                 }
             }

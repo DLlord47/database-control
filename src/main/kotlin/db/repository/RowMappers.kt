@@ -7,10 +7,23 @@ import db.model.User
 import java.math.BigDecimal
 import java.sql.PreparedStatement
 import java.sql.ResultSet
+import java.sql.Timestamp
 import java.sql.Types
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
+import java.util.Calendar
+import java.util.TimeZone
 import java.util.UUID
+
+private fun utcCalendar(): Calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+
+/**
+ * Normalizes an instant to UTC with microsecond precision, matching
+ * TIMESTAMP(6) columns.
+ */
+internal fun OffsetDateTime.toUtcMicros(): OffsetDateTime = withOffsetSameInstant(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS)
 
 internal fun ResultSet.uuid(column: String): UUID = UUID.fromString(getString(column))
 
@@ -18,15 +31,17 @@ internal fun ResultSet.uuidOrNull(column: String): UUID? = getString(column)?.le
 
 internal fun ResultSet.localDate(column: String): LocalDate = getDate(column).toLocalDate()
 
-internal fun ResultSet.localDateTime(column: String): LocalDateTime = getTimestamp(column).toLocalDateTime()
+internal fun ResultSet.offsetDateTime(column: String): OffsetDateTime =
+    getTimestamp(column, utcCalendar()).toInstant().atOffset(ZoneOffset.UTC)
 
-internal fun ResultSet.localDateTimeOrNull(column: String): LocalDateTime? = getTimestamp(column)?.toLocalDateTime()
+internal fun ResultSet.offsetDateTimeOrNull(column: String): OffsetDateTime? =
+    getTimestamp(column, utcCalendar())?.toInstant()?.atOffset(ZoneOffset.UTC)
 
 internal fun ResultSet.toUser(): User =
     User(
         id = uuid("id"),
         name = getString("name"),
-        registrationDateTime = localDateTime("registration_datetime"),
+        registrationDateTime = offsetDateTime("registration_datetime"),
         email = getString("email"),
         position = getString("position"),
         role = getString("role_name"),
@@ -45,7 +60,7 @@ internal fun ResultSet.toEquipment(): Equipment {
         responsiblePerson = uuid("responsible_person"),
         user = uuidOrNull("user_id"),
         status = status,
-        writtenOffAt = localDateTimeOrNull("written_off_at"),
+        writtenOffAt = offsetDateTimeOrNull("written_off_at"),
     )
 }
 
@@ -56,7 +71,7 @@ internal fun ResultSet.toLogEntry(): LogEntry =
         responsiblePerson = uuid("responsible_person"),
         operation = getString("operation"),
         text = getString("text"),
-        logDateTime = localDateTime("log_datetime"),
+        logDateTime = offsetDateTime("log_datetime"),
     )
 
 internal fun PreparedStatement.setUuid(
@@ -81,14 +96,14 @@ internal fun PreparedStatement.setLocalDate(
     }
 }
 
-internal fun PreparedStatement.setLocalDateTime(
+internal fun PreparedStatement.setOffsetDateTime(
     index: Int,
-    value: LocalDateTime?,
+    value: OffsetDateTime?,
 ) {
     if (value == null) {
         setNull(index, Types.TIMESTAMP)
     } else {
-        setObject(index, value)
+        setTimestamp(index, Timestamp.from(value.toInstant()), utcCalendar())
     }
 }
 

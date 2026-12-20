@@ -14,7 +14,7 @@ class MigrationTest {
     @Test
     fun `initial deployment creates normalized schema and reference data`() {
         val migrations = DatabaseMigrator.cleanAndMigrateForTest(config)
-        assertEquals(3, migrations)
+        assertEquals(4, migrations)
 
         DbModule.connect(config, migrate = false).use { module ->
             val tables =
@@ -24,7 +24,16 @@ class MigrationTest {
                             "WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'",
                     ).toSet()
             assertTrue(
-                tables.containsAll(setOf("roles", "categories", "users", "equipment", "log_entries")),
+                tables.containsAll(
+                    setOf(
+                        "roles",
+                        "categories",
+                        "equipment_statuses",
+                        "users",
+                        "equipment",
+                        "log_entries",
+                    ),
+                ),
                 "Unexpected tables: $tables",
             )
 
@@ -33,6 +42,9 @@ class MigrationTest {
 
             val categories = module.queryStrings("SELECT name FROM categories ORDER BY name")
             assertEquals(5, categories.size)
+
+            val statuses = module.queryStrings("SELECT name FROM equipment_statuses ORDER BY name")
+            assertEquals(listOf("ACTIVE", "WRITTEN_OFF"), statuses)
 
             val procedures =
                 module
@@ -80,7 +92,7 @@ class MigrationTest {
         assertEquals(0, DatabaseMigrator.migrate(config))
         assertEquals(0, DatabaseMigrator.migrate(config))
         DbModule.connect(config, migrate = false).use { module ->
-            assertEquals(3, module.queryInt("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"))
+            assertEquals(4, module.queryInt("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"))
         }
     }
 
@@ -91,18 +103,32 @@ class MigrationTest {
 
         DbModule.connect(config, migrate = false).use { module ->
             assertFalse(module.columnExists("equipment", "status"))
-            assertEquals(0, module.queryInt("SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE()"))
+            assertFalse(module.tableExists("equipment_statuses"))
+            assertEquals(
+                0,
+                module.queryInt("SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE()"),
+            )
         }
 
-        assertEquals(2, DatabaseMigrator.migrate(config))
+        assertEquals(3, DatabaseMigrator.migrate(config))
         DbModule.connect(config, migrate = false).use { module ->
             assertTrue(module.columnExists("equipment", "status"))
             assertTrue(module.columnExists("equipment", "written_off_at"))
-            assertEquals(4, module.queryInt("SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE()"))
-            assertEquals(3, module.queryInt("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"))
+            assertTrue(module.tableExists("equipment_statuses"))
+            assertEquals(
+                4,
+                module.queryInt("SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema = DATABASE()"),
+            )
+            assertEquals(4, module.queryInt("SELECT COUNT(*) FROM flyway_schema_history WHERE success = 1"))
             module.statisticsService.byCategory()
         }
     }
+
+    private fun DbModule.tableExists(table: String): Boolean =
+        queryInt(
+            "SELECT COUNT(*) FROM information_schema.tables " +
+                "WHERE table_schema = DATABASE() AND table_name = '$table'",
+        ) > 0
 
     private fun DbModule.queryStrings(sql: String): List<String> =
         database.read { connection ->

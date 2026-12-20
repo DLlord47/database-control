@@ -9,7 +9,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -102,7 +101,7 @@ class StoredProceduresTest {
                     user = user?.id,
                     operation = "Приобретение",
                     text = "Тестовая запись",
-                    logDateTime = LocalDateTime.of(2024, 1, 1, 9, 0).plusSeconds(counter.toLong()),
+                    logDateTime = utc(2024, 1, 1, 9, 0).plusSeconds(counter.toLong()),
                 ),
             ).equipmentId
     }

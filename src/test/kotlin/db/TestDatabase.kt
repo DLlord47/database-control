@@ -3,7 +3,8 @@ package db
 import db.config.DatabaseConfig
 import db.model.RegisterUserCommand
 import db.model.User
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 internal object TestDatabase {
@@ -33,12 +34,22 @@ internal object TestDatabase {
     }
 }
 
+internal fun utc(
+    year: Int,
+    month: Int,
+    day: Int,
+    hour: Int,
+    minute: Int,
+    second: Int = 0,
+    nanoOfSecond: Int = 0,
+): OffsetDateTime = OffsetDateTime.of(year, month, day, hour, minute, second, nanoOfSecond, ZoneOffset.UTC)
+
 internal fun DbModule.createUser(
     name: String = "Иванов Иван Иванович",
     email: String = "user-${UUID.randomUUID()}@example.com",
     position: String = "Инженер",
     role: String = "User",
-    registrationDateTime: LocalDateTime = LocalDateTime.of(2024, 1, 15, 10, 0),
+    registrationDateTime: OffsetDateTime = utc(2024, 1, 15, 10, 0),
 ): User =
     userService.register(
         RegisterUserCommand(

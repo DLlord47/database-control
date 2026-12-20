@@ -2,7 +2,8 @@ package db.model
 
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import java.util.UUID
 
 enum class EquipmentStatus {
@@ -13,7 +14,7 @@ enum class EquipmentStatus {
 data class User(
     val id: UUID,
     val name: String,
-    val registrationDateTime: LocalDateTime,
+    val registrationDateTime: OffsetDateTime,
     val email: String,
     val position: String,
     val role: String,
@@ -30,7 +31,7 @@ data class Equipment(
     val responsiblePerson: UUID,
     val user: UUID? = null,
     val status: EquipmentStatus = EquipmentStatus.ACTIVE,
-    val writtenOffAt: LocalDateTime? = null,
+    val writtenOffAt: OffsetDateTime? = null,
 )
 
 data class LogEntry(
@@ -39,7 +40,7 @@ data class LogEntry(
     val responsiblePerson: UUID,
     val operation: String,
     val text: String,
-    val logDateTime: LocalDateTime,
+    val logDateTime: OffsetDateTime,
 )
 
 data class EquipmentDetails(
@@ -52,7 +53,7 @@ data class RegisterUserCommand(
     val email: String,
     val position: String,
     val role: String,
-    val registrationDateTime: LocalDateTime = LocalDateTime.now(),
+    val registrationDateTime: OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC),
 )
 
 data class CreateEquipmentCommand(
@@ -65,7 +66,7 @@ data class CreateEquipmentCommand(
     val user: UUID? = null,
     val operation: String,
     val text: String = "",
-    val logDateTime: LocalDateTime = LocalDateTime.now(),
+    val logDateTime: OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC),
 )
 
 data class CreatedEquipmentResult(
@@ -84,7 +85,7 @@ data class PatchEquipmentCommand(
     val clearUser: Boolean = false,
     val operation: String,
     val text: String = "",
-    val logDateTime: LocalDateTime = LocalDateTime.now(),
+    val logDateTime: OffsetDateTime = OffsetDateTime.now(ZoneOffset.UTC),
 )
 
 data class PatchEquipmentResult(

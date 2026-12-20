@@ -14,7 +14,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.time.LocalDateTime
+import java.time.OffsetDateTime
 import java.util.UUID
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -44,7 +44,7 @@ class EquipmentServiceTest {
 
     @Test
     fun `create stores equipment and log entry atomically`() {
-        val createdAt = LocalDateTime.of(2024, 1, 1, 9, 0, 0, 123_456_000)
+        val createdAt = utc(2024, 1, 1, 9, 0, 0, 123_456_000)
         val result =
             db.createEquipment(
                 name = "Монитор LG 20M47D",
@@ -124,8 +124,8 @@ class EquipmentServiceTest {
 
     @Test
     fun `patch updates fields and appends a log entry`() {
-        val created = db.createEquipment(user = user1.id, logDateTime = LocalDateTime.of(2024, 1, 1, 9, 0))
-        val patchedAt = LocalDateTime.of(2024, 2, 1, 10, 30)
+        val created = db.createEquipment(user = user1.id, logDateTime = utc(2024, 1, 1, 9, 0))
+        val patchedAt = utc(2024, 2, 1, 10, 30)
 
         val patchResult =
             db.equipmentService.patch(
@@ -170,7 +170,7 @@ class EquipmentServiceTest {
 
     @Test
     fun `patch can clear the user and returns null when nothing changed`() {
-        val created = db.createEquipment(user = user1.id, logDateTime = LocalDateTime.of(2024, 1, 1, 9, 0))
+        val created = db.createEquipment(user = user1.id, logDateTime = utc(2024, 1, 1, 9, 0))
 
         val unchanged =
             db.equipmentService.patch(
@@ -190,7 +190,7 @@ class EquipmentServiceTest {
                         clearUser = true,
                         operation = "Возврат на склад",
                         text = "Пользователь больше не закреплён",
-                        logDateTime = LocalDateTime.of(2024, 2, 1, 10, 0),
+                        logDateTime = utc(2024, 2, 1, 10, 0),
                     ),
             )
         assertNotNull(cleared)
@@ -251,8 +251,8 @@ class EquipmentServiceTest {
 
     @Test
     fun `write off marks equipment and appends log entry`() {
-        val created = db.createEquipment(user = user1.id, logDateTime = LocalDateTime.of(2024, 1, 1, 9, 0))
-        val writeOffTime = LocalDateTime.of(2024, 6, 15, 18, 45, 30, 654_321_000)
+        val created = db.createEquipment(user = user1.id, logDateTime = utc(2024, 1, 1, 9, 0))
+        val writeOffTime = utc(2024, 6, 15, 18, 45, 30, 654_321_000)
 
         val result =
             db.equipmentService.writeOff(
@@ -327,7 +327,7 @@ class EquipmentServiceTest {
                 guaranteeDate = LocalDate.of(2025, 1, 1),
                 location = "склад",
                 user = null,
-                logDateTime = LocalDateTime.of(2024, 1, 1, 9, 0),
+                logDateTime = utc(2024, 1, 1, 9, 0),
             )
         val monitorUsed =
             db.createEquipment(
@@ -336,7 +336,7 @@ class EquipmentServiceTest {
                 guaranteeDate = LocalDate.of(2028, 1, 1),
                 location = "офис",
                 user = user1.id,
-                logDateTime = LocalDateTime.of(2024, 1, 1, 9, 1),
+                logDateTime = utc(2024, 1, 1, 9, 1),
             )
         val monitorUnused =
             db.createEquipment(
@@ -346,7 +346,7 @@ class EquipmentServiceTest {
                 location = "склад",
                 responsiblePerson = user1.id,
                 user = null,
-                logDateTime = LocalDateTime.of(2024, 1, 1, 9, 2),
+                logDateTime = utc(2024, 1, 1, 9, 2),
             )
         val pcUsed =
             db.createEquipment(
@@ -355,7 +355,7 @@ class EquipmentServiceTest {
                 guaranteeDate = LocalDate.of(2027, 6, 1),
                 location = "офис",
                 user = user2.id,
-                logDateTime = LocalDateTime.of(2024, 1, 1, 9, 3),
+                logDateTime = utc(2024, 1, 1, 9, 3),
             )
         val printerWrittenOff =
             db.createEquipment(
@@ -364,14 +364,14 @@ class EquipmentServiceTest {
                 guaranteeDate = LocalDate.of(2026, 1, 1),
                 location = "склад",
                 user = null,
-                logDateTime = LocalDateTime.of(2024, 1, 1, 9, 4),
+                logDateTime = utc(2024, 1, 1, 9, 4),
             )
         db.equipmentService.writeOff(
             printerWrittenOff.equipmentId,
             admin.id,
             "Списание",
             "",
-            LocalDateTime.of(2024, 1, 2, 9, 0),
+            utc(2024, 1, 2, 9, 0),
         )
 
         val allActive = db.equipmentService.listPage(1, 10)
@@ -418,7 +418,7 @@ class EquipmentServiceTest {
 
     @Test
     fun `details return logs ordered from newest to oldest`() {
-        val created = db.createEquipment(logDateTime = LocalDateTime.of(2024, 1, 1, 9, 0))
+        val created = db.createEquipment(logDateTime = utc(2024, 1, 1, 9, 0))
         val firstPatch =
             db.equipmentService.patch(
                 created.equipmentId,
@@ -427,7 +427,7 @@ class EquipmentServiceTest {
                     location = "офис",
                     operation = "Перемещение",
                     text = "Первый",
-                    logDateTime = LocalDateTime.of(2024, 1, 2, 9, 0),
+                    logDateTime = utc(2024, 1, 2, 9, 0),
                 ),
             )
         assertNotNull(firstPatch)
@@ -439,7 +439,7 @@ class EquipmentServiceTest {
                     location = "дом",
                     operation = "Перемещение",
                     text = "Второй",
-                    logDateTime = LocalDateTime.of(2024, 1, 3, 9, 0),
+                    logDateTime = utc(2024, 1, 3, 9, 0),
                 ),
             )
         assertNotNull(secondPatch)
@@ -449,7 +449,7 @@ class EquipmentServiceTest {
                 admin.id,
                 "Списание",
                 "",
-                LocalDateTime.of(2024, 1, 4, 9, 0),
+                utc(2024, 1, 4, 9, 0),
             )
 
         val details = db.equipmentService.getDetails(created.equipmentId)
@@ -470,7 +470,7 @@ class EquipmentServiceTest {
         user: UUID? = null,
         operation: String = "Приобретение",
         text: String = "Приобретение нового оборудования",
-        logDateTime: LocalDateTime = LocalDateTime.of(2024, 1, 1, 9, 0),
+        logDateTime: OffsetDateTime = utc(2024, 1, 1, 9, 0),
     ): CreatedEquipmentResult =
         equipmentService.create(
             CreateEquipmentCommand(
