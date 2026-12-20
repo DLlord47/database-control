@@ -40,3 +40,10 @@ tasks.withType<JavaExec> {
 tasks.withType<JavaExec> {
     systemProperty("file.encoding", "UTF-8")
 }
+
+tasks.register<JavaExec>("runDbDemo") {
+    group = "application"
+    description = "Runs the database module demonstration"
+    mainClass.set("db.demo.DatabaseDemoKt")
+    classpath = sourceSets["main"].runtimeClasspath
+}

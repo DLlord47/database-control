@@ -7,6 +7,11 @@
     "org.http4k:http4k-core:6.28.1.0",
     "org.http4k:http4k-client-apache:6.28.1.0",
     "org.http4k:http4k-format-jackson:5.27.0.0",
-    "com.auth0:java-jwt:4.4.0"
+    "com.auth0:java-jwt:4.4.0",
+    "org.mariadb.jdbc:mariadb-java-client:3.5.11",
+    "com.zaxxer:HikariCP:7.1.0",
+    "org.flywaydb:flyway-core:13.15.0",
+    "org.flywaydb:flyway-mysql:13.15.0",
+    "org.slf4j:slf4j-simple:2.0.20"
   ]
 }
