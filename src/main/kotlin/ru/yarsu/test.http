@@ -1,0 +1,404 @@
+# ============================================
+# ИНСТРУКЦИЯ:
+# 1. Сначала выполните вход (если есть эндпоинт /login)
+# 2. Скопируйте полученный токен
+# 3. Вставьте его в переменную token ниже
+# ============================================
+# manager
+@token1 = eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZTQyYTAwZi03ZjQzLTRkMTAtODA4ZC1iZWU0N2ZkZWVmNDkiLCJlbWFpbCI6ImRsb3JkNDg0MEBnbWFpbC5jb20iLCJyb2xlIjoiTWFuYWdlciIsImlhdCI6MTc4MDU3MzAxNywiZXhwIjoxNzgwNjU5NDE3fQ.TwhXeTnYp-w9aVDZm273Hy5MlKd5fSkmTMKobbGElhBUemeY4GTs681JS4jI8-J3YTeAlJPH7eO6fMieIMwrzg
+# admin
+@token2 = eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZTQyYTAwZi03ZjQzLTRkMTAtODA4ZC1iZWU0N2ZkZWVmNTAiLCJlbWFpbCI6ImRsb3JkNDg0MEBnbWFpbC5jb20iLCJyb2xlIjoiQWRtaW4iLCJpYXQiOjE3ODA1NzMwNTAsImV4cCI6MTc4MDY1OTQ1MH0.3-wOg4soQunL2ynGQXMInFZnJP86wiE5MZjh-oa79O62-b6PX2ebWsW-sv3Dz5C9M76_GdxU6-YwFZYpiitJXQ
+# user
+@token3 = eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkZTQyYTAwZi03ZjQzLTRkMTAtODA4ZC1iZWU0N2ZkZWVmNTEiLCJlbWFpbCI6ImRsb3JkNDg0MEBnbWFpbC5jb20iLCJyb2xlIjoiVXNlciIsImlhdCI6MTc4MDU3MzA4NywiZXhwIjoxNzgwNjU5NDg3fQ.gdw0I44-ixJcIW4Ggb-MbdO9KFfQGqtJbZutZaEq1zH8a-AhYmqpqRsDc5R_jccgNDMXGwQpPKhJkQdYgi5ibQ
+# main token
+@token = {{token2}}
+# ПОЛУЧИТЬ ТОКЕН (только для разработки)
+GET http://localhost:9000/v3/dev/token
+
+# ============================================
+# БАЗОВЫЕ GET ЗАПРОСЫ
+# ============================================
+
+### Проверка работы сервера (без авторизации)
+GET http://localhost:9000/ping
+
+### Получить список оборудования (требуется JWT)
+GET http://localhost:9000/v3/equipment
+Authorization: Bearer {{token}}
+
+### Получить список оборудования с пагинацией
+GET http://localhost:9000/v3/equipment?page=1&records-per-page=10
+Authorization: Bearer {{token}}
+
+### Получить конкретное оборудование
+GET http://localhost:9000/v3/equipment/6d56449e-4236-4216-8e9d-157df772e725
+Authorization: Bearer {{token}}
+
+### Получить свободную технику (фильтр по категориям)
+GET http://localhost:9000/v3/equipment/unused?category=Монитор,Телефон
+Authorization: Bearer {{token}}
+
+### Получить свободную технику (без фильтра)
+GET http://localhost:9000/v3/equipment/unused
+Authorization: Bearer {{token}}
+
+### Получить технику на замену (гарантия истекает)
+GET http://localhost:9000/v3/equipment/by-time?time=2030-01-01T00:00:00
+Authorization: Bearer {{token}}
+
+### Статистика по категориям (только Admin)
+GET http://localhost:9000/v3/equipment/statistics?by-type=category
+Authorization: Bearer {{token}}
+
+### Статистика по сотрудникам (только Admin)
+GET http://localhost:9000/v3/equipment/statistics?by-type=person
+Authorization: Bearer {{token}}
+
+### Получить список пользователей
+GET http://localhost:9000/v3/users
+Authorization: Bearer {{token}}
+
+### Получить запись журнала по ID
+GET http://localhost:9000/v3/log/29478648-3524-4d60-9176-22aad1c3bb4a
+Authorization: Bearer {{token}}
+
+# ============================================
+# POST ЗАПРОСЫ (СОЗДАНИЕ)
+# ============================================
+
+### Создать новое оборудование (только Admin)
+POST http://localhost:9000/v3/equipment
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Equipment": "Новый ноутбук Lenovo",
+  "Category": "ПК",
+  "GuaranteeDate": "2028-12-31",
+  "Price": 45000.0,
+  "Location": "склад",
+  "User": null,
+  "Operation": "Приобретение",
+  "Text": "Приобретён новый ноутбук для отдела"
+}
+
+### Создать оборудование с пользователем (IsUsed=true)
+POST http://localhost:9000/v3/equipment
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Equipment": "",
+  "Category": "Другое",
+  "GuaranteeDate": "2029-06-01",
+  "Price": 0.0,
+  "Location": "офис, кабинет № 15",
+  "User": "de42a00f-7f43-4d10-808d-bee47fdeef49",
+  "Operation": "Выдача",
+  "Text": "Монитор выдан сотруднику"
+}
+
+### Добавить нового пользователя (только Manager)
+POST http://localhost:9000/v3/users
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Name": "Петров Пётр Петрович",
+  "Email": "PetrovPP1@crafted.su",
+  "Position": "Системный администратор",
+  "Role": "User"
+}
+
+### ============================================
+# PATCH ЗАПРОСЫ (ЧАСТИЧНОЕ ОБНОВЛЕНИЕ)
+# ============================================
+GET g
+### Админ: полное обновление оборудования
+PATCH http://localhost:9000/v3/equipment/b05c7fed-c42d-448c-b37f-27765a73007d
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Equipment": "sdljgfh",
+  "Location": "офис, кабинет № 26",
+  "Price": 3200.0,
+  "User": null,
+  "Operation": "Перемещение",
+  "Text": "Монитор перемещён в другой кабинет"
+}
+
+### Обычный пользователь: может менять только Location
+PATCH http://localhost:9000/v3/equipment/f463afc0-3088-4ba4-92ae-5859faedc585
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Location": "офис, кабинет № 14",
+  "Operation": "Перемещение",
+  "Text": "Принтер перемещён в кабинет № 14"
+}
+
+### ============================================
+### DELETE ЗАПРОСЫ (СПИСАНИЕ)
+### ============================================
+
+### Списать оборудование (только Admin, только свою технику)
+DELETE http://localhost:9000/v3/equipment/fe385d95-f916-47c0-b042-557435b2e160
+Authorization: Bearer {{token}}
+
+### ============================================
+### PUT ЗАПРОСЫ (РЕДАКТИРОВАНИЕ ЖУРНАЛА)
+### ============================================
+
+### Редактирование записи журнала (только владелец записи)
+PUT http://localhost:9000/v3/log/29478648-3524-4d60-9176-22aad1c3bb4a
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer {{token}}
+
+Operation=Уточнение&Text=Исправлена дата приобретения
+
+### ============================================
+### НЕГАТИВНЫЕ ТЕСТЫ
+### ============================================
+
+### Без токена (должен вернуть 401)
+GET http://localhost:9000/v3/equipment
+
+### Несуществующий ID оборудования (404)
+GET http://localhost:9000/v3/equipment/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}
+
+### Несуществующий ID лога (404)
+PUT http://localhost:9000/v3/log/00000000-0000-0000-0000-000000000000
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer {{token}}
+
+Operation=Test&Text=Test
+
+### Пустое поле Operation (400)
+PUT http://localhost:9000/v3/log/29478648-3524-4d60-9176-22aad1c3bb4a
+Content-Type: application/x-www-form-urlencoded
+Authorization: Bearer {{token}}
+
+Text=Комментарий без операции
+
+### Некорректный параметр page (400)
+GET http://localhost:9000/v3/equipment?page=0&records-per-page=10
+Authorization: Bearer {{token}}
+
+### Некорректный параметр records-per-page (400)
+GET http://localhost:9000/v3/equipment?page=1&records-per-page=3
+Authorization: Bearer {{token}}
+
+### Некорректная категория (400)
+GET http://localhost:9000/v3/equipment/unused?category=Смартфон
+Authorization: Bearer {{token}}
+
+### ============================================
+### ТЕСТЫ ДЛЯ PATCH (РЕДАКТИРОВАНИЕ ОБОРУДОВАНИЯ)
+### ============================================
+
+### 1. User меняет только Location (должен вернуть 204 No Content)
+# Предполагаем, что у вас есть оборудование, где user = текущий пользователь
+# Замените ID на существующее оборудование, которым пользуется User
+PATCH http://localhost:9000/v3/equipment/7368663e-25cd-4b67-9f28-1d6c596df645
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Equipment": "7368663e-25cd-4b67-9f28-1d6c596df645",
+  "Location": "Новое место хранения",
+  "Operation": "Перемещение",
+  "Text": "User переместил оборудование"
+}
+
+### 2. User пытается изменить Equipment (должен вернуть 400 с ошибкой)
+PATCH http://localhost:9000/v3/equipment/7368663e-25cd-4b67-9f28-1d6c596df645
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Equipment": "Новое название (запрещено для User)",
+  "Operation": "Попытка переименовать",
+  "Text": "User пытается изменить Equipment"
+}
+
+### 3. User пытается изменить Price (должен вернуть 400 с ошибкой)
+PATCH http://localhost:9000/v3/equipment/7368663e-25cd-4b67-9f28-1d6c596df645
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Price": 50000,
+  "Operation": "Попытка изменить цену",
+  "Text": "User пытается изменить Price"
+}
+
+### 4. Admin меняет все поля (должен вернуть 201 с LogId)
+# Замените ID на оборудование, где Admin является ответственным
+PATCH http://localhost:9000/v3/equipment/7368663e-25cd-4b67-9f28-1d6c596df645
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Equipment": "Обновлённый монитор",
+  "Category": "Монитор",
+  "GuaranteeDate": "2030-01-01",
+  "Price": 5000,
+  "Location": "Склад 2",
+  "ResponsiblePerson": "de42a00f-7f43-4d10-808d-bee47fdeef49",
+  "User": null,
+  "Operation": "Обновление админом",
+  "Text": "Полное обновление оборудования"
+}
+
+### 5. Без изменений (должен вернуть 204 No Content)
+PATCH http://localhost:9000/v3/equipment/1d0f861e-9d0c-4340-acad-69ade7b83085
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Equipment": "Обновлённый монитор",
+  "Category": "Монитор",
+  "GuaranteeDate": "2030-01-01",
+  "Price": 5000,
+  "Location": "Склад 2",
+  "Operation": "Попытка без изменений",
+  "Text": "Ничего не меняется"
+}
+
+### 6. User пытается редактировать чужое оборудование (должен вернуть 401)
+# Замените ID на оборудование, где user НЕ равен текущему пользователю
+PATCH http://localhost:9000/v3/equipment/1d0f861e-9d0c-4340-acad-69ade7b83085
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Location": "Чужой склад",
+  "Operation": "Несанкционированное перемещение",
+  "Text": "User пытается переместить чужое оборудование"
+}
+
+### 7. Admin пытается редактировать оборудование не своей ответственности (должен вернуть 401)
+# Используйте токен Admin, но оборудование, где responsiblePerson не равен текущему Admin
+PATCH http://localhost:9000/v3/equipment/fe385d95-f916-47c0-b042-557435b2e160
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Location": "Новый склад",
+  "Operation": "Перемещение админом",
+  "Text": "Admin пытается переместить чужое оборудование"
+}
+
+### 8. Некорректный JSON (должен вернуть 400)
+PATCH http://localhost:9000/v3/equipment/1d0f861e-9d0c-4340-acad-69ade7b83085
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Equipment": "Монитор",
+  "Category": "Монитор"
+}
+
+### 9. Operation пустое (должен вернуть 400)
+PATCH http://localhost:9000/v3/equipment/1d0f861e-9d0c-4340-acad-69ade7b83085
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Location": "Склад",
+  "Operation": "",
+  "Text": "Комментарий"
+}
+
+### 10. Text отсутствует (должен вернуть 400)
+PATCH http://localhost:9000/v3/equipment/1d0f861e-9d0c-4340-acad-69ade7b83085
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Location": "Склад",
+  "Operation": "Перемещение"
+}
+
+### ============================================
+### ТЕСТЫ ДЛЯ НЕКОРРЕКТНЫХ ТОКЕНОВ
+### ============================================
+
+### 11. Некорректный токен (текстовый subject вместо UUID) — должен вернуть 401
+# Вставьте сюда заведомо неправильный токен (можно сгенерировать с текстовым sub)
+@invalidToken = eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJ1c2VyMTIzIiwiZXhwIjo5OTk5OTk5OTk5fQ.invalid_signature
+
+GET http://localhost:9000/v3/equipment
+Authorization: Bearer {{invalidToken}}
+
+### 12. Токен без поля exp — должен вернуть 401
+@tokenWithoutExp = eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJkZTQyYTAwZi03ZjQzLTRkMTAtODA4ZC1iZWU0N2ZkZWVmNDkifQ.signature
+
+GET http://localhost:9000/v3/equipment
+Authorization: Bearer {{tokenWithoutExp}}
+
+### ============================================
+### ТЕСТЫ ДЛЯ ОСТАЛЬНЫХ ЭНДПОЙНТОВ
+### ============================================
+
+### 13. POST equipment от User (должен вернуть 401)
+POST http://localhost:9000/v3/equipment
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "Equipment": "Новый ноутбук",
+  "Category": "ПК",
+  "GuaranteeDate": "2028-12-31",
+  "Price": 45000,
+  "Location": "склад",
+  "Operation": "Приобретение",
+  "Text": "Новый ноутбук"
+}
+
+### 14. DELETE equipment от User (должен вернуть 401)
+DELETE http://localhost:9000/v3/equipment/1d0f861e-9d0c-4340-acad-69ade7b83085
+Authorization: Bearer {{token}}
+
+### 15. GET /equipment/by-time от User (должен вернуть 200, если убрали проверку на Admin)
+GET http://localhost:9000/v3/equipment/by-time?time=2030-01-01T00:00:00
+Authorization: Bearer {{token}}
+
+### Добавить User
+POST http://localhost:9000/v3/users
+Content-Type: application/json
+Authorization: Bearer {{managerToken}}
+
+{
+  "Name": "Test User",
+  "Email": "testuser@test.com",
+  "Position": "Тестировщик",
+  "Role": "User"
+}
+
+### Добавить Admin
+POST http://localhost:9000/v3/users
+Content-Type: application/json
+Authorization: Bearer {{managerToken}}
+
+{
+  "Name": "Test Admin",
+  "Email": "testadmin@test.com",
+  "Position": "Администратор",
+  "Role": "Admin"
+}
+
+### Добавить Manager
+POST http://localhost:9000/v3/users
+Content-Type: application/json
+Authorization: Bearer {{managerToken}}
+
+{
+  "Name": "Test Manager",
+  "Email": "testmanager@test.com",
+  "Position": "Менеджер",
+  "Role": "Manager"
+}

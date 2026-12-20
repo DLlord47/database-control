@@ -1,0 +1,12 @@
+{
+  "mainClass": "ru.yarsu.MainKt",
+  "dependencies": [
+    "com.fasterxml.jackson.module:jackson-module-kotlin:2.21.0",
+    "com.jsoizo:kotlin-csv:1.10.0",
+    "org.jcommander:jcommander:2.0",
+    "org.http4k:http4k-core:6.28.1.0",
+    "org.http4k:http4k-client-apache:6.28.1.0",
+    "org.http4k:http4k-format-jackson:5.27.0.0",
+    "com.auth0:java-jwt:4.4.0"
+  ]
+}

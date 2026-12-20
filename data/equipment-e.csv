@@ -1,0 +1,3 @@
+Id,Equipment,Category,GuaranteeDate,IsUsed,Price,Location,ResponsiblePerson,User
+c318b77e-d891-44e6-a21d-65804c56209d,Новый ноутбук Lenovo,ПК,2028-12-31,true,55000.0,"офис, кабинет № 15",12b76147-59b5-4deb-a3f1-b70ce9894250,03470de5-790f-4b5d-8086-87fe6b0bea44
+c0520841-1df9-4e08-8ce3-255b46abecbc,Новый ноутбук Lenovo,ПК,2028-12-31,true,55000.0,"офис, кабинет № 15",12b76147-59b5-4deb-a3f1-b70ce9894250,03470de5-790f-4b5d-8086-87fe6b0bea44

@@ -1,0 +1,161 @@
+[ {
+  "id" : "99e66f63-6303-45f5-9cc3-4214de370633",
+  "equipment" : "Системный блок Acer Intel Core i5-6500, RAM 16 ГБ, SSD 480 ГБ, Intel HD Graphics 530",
+  "category" : "ПК",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : true,
+  "price" : 15300,
+  "location" : "дома",
+  "responsiblePerson" : "Морозова Арина Львовна",
+  "user" : "Морозова Арина Львовна"
+}, {
+  "id" : "bf7c82ce-334a-470b-89be-f7ae283ce564",
+  "equipment" : "Системный блок Acer Intel Core i5-6500, RAM 16 ГБ, SSD 480 ГБ, Intel HD Graphics 530",
+  "category" : "ПК",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : false,
+  "price" : 15300,
+  "location" : "склад",
+  "responsiblePerson" : "Иванов Иван Иванович",
+  "user" : null
+}, {
+  "id" : "61ee40c7-c174-431f-9c2b-8c821b11075b",
+  "equipment" : "Системный блок Acer Intel Core i5-6500, RAM 16 ГБ, SSD 480 ГБ, Intel HD Graphics 530",
+  "category" : "ПК",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : true,
+  "price" : 15300,
+  "location" : "дома",
+  "responsiblePerson" : "Лазарева Марьяна Михайловна",
+  "user" : "Лазарева Марьяна Михайловна"
+}, {
+  "id" : "67bfcd12-6c8f-45fc-bc6b-265c23d7d881",
+  "equipment" : "Системный блок Acer Intel Core i5-6500, RAM 16 ГБ, SSD 480 ГБ, Intel HD Graphics 530",
+  "category" : "ПК",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : true,
+  "price" : 15300,
+  "location" : "дома",
+  "responsiblePerson" : "Смирнова Ксения Дмитриевна",
+  "user" : "Смирнова Ксения Дмитриевна"
+}, {
+  "id" : "fe385d95-f916-47c0-b042-557435b2e160",
+  "equipment" : "Проектор Epson EB-E20",
+  "category" : "другое",
+  "guaranteeDate" : "01.01.2030",
+  "isUsed" : true,
+  "price" : 60600,
+  "location" : "офис, кабинет № 15",
+  "responsiblePerson" : "Быкова Ника Робертовна",
+  "user" : "Быкова Ника Робертовна"
+}, {
+  "id" : "14fb9f3b-0540-407c-b93b-2d57a574240f",
+  "equipment" : "Монитор 19.5\" LG 20M47D",
+  "category" : "монитор",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : true,
+  "price" : 2800,
+  "location" : "дома",
+  "responsiblePerson" : "Иванов Иван Иванович",
+  "user" : "Козлов Тихон Ильич"
+}, {
+  "id" : "1d0f861e-9d0c-4340-acad-69ade7b83085",
+  "equipment" : "Монитор 19.5\" LG 20M47D",
+  "category" : "монитор",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : false,
+  "price" : 2800,
+  "location" : "склад",
+  "responsiblePerson" : "Иванов Иван Иванович",
+  "user" : null
+}, {
+  "id" : "1fee9e0c-3323-468e-b8cb-36d294347b49",
+  "equipment" : "Монитор 19.5\" LG 20M47D",
+  "category" : "монитор",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : true,
+  "price" : 2800,
+  "location" : "дома",
+  "responsiblePerson" : "Руднев Никита Александрович",
+  "user" : "Руднев Никита Александрович"
+}, {
+  "id" : "4cc3098f-fa98-4312-b351-fce99fde825f",
+  "equipment" : "Монитор 19.5\" Acer K202HQL",
+  "category" : "монитор",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : false,
+  "price" : 5700,
+  "location" : "склад",
+  "responsiblePerson" : "Иванов Иван Иванович",
+  "user" : null
+}, {
+  "id" : "505324a0-dc5f-4e55-adb2-08cea636909f",
+  "equipment" : "Монитор 19.5\" Acer K202HQL",
+  "category" : "монитор",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : true,
+  "price" : 5700,
+  "location" : "офис, кабинет № 15",
+  "responsiblePerson" : "Горбунов Тимофей Дмитриевич",
+  "user" : "Горбунов Тимофей Дмитриевич"
+}, {
+  "id" : "53fd0e1e-d06e-46b0-8d64-298166453829",
+  "equipment" : "Монитор 19.5\" LG 20M47D",
+  "category" : "монитор",
+  "guaranteeDate" : "01.01.2028",
+  "isUsed" : true,
+  "price" : 2800,
+  "location" : "дома",
+  "responsiblePerson" : "Михайлова Альбина Александровна",
+  "user" : "Михайлова Альбина Александровна"
+}, {
+  "id" : "f463afc0-3088-4ba4-92ae-5859faedc585",
+  "equipment" : "Принтер Canon PIXMA G540 ",
+  "category" : "принтер",
+  "guaranteeDate" : "01.01.2030",
+  "isUsed" : true,
+  "price" : 21550,
+  "location" : "офис, кабинет № 26",
+  "responsiblePerson" : "Иванов Иван Иванович",
+  "user" : "Воронкова Элина Матвеевна"
+}, {
+  "id" : "f920444e-3741-497c-a6b2-b9fa1bc5b741",
+  "equipment" : "Принтер Canon PIXMA G540 ",
+  "category" : "принтер",
+  "guaranteeDate" : "01.01.2030",
+  "isUsed" : true,
+  "price" : 21550,
+  "location" : "офис, кабинет № 15",
+  "responsiblePerson" : "Иванов Иван Иванович",
+  "user" : "Волкова Александра Артемьевна"
+}, {
+  "id" : "d7494a0f-6929-4d71-9bbc-fb067356bfeb",
+  "equipment" : "IP-телефон Cisco CP-7940G",
+  "category" : "телефон",
+  "guaranteeDate" : "01.01.2030",
+  "isUsed" : true,
+  "price" : 6100,
+  "location" : "офис, кабинет № 26",
+  "responsiblePerson" : "Иванов Иван Иванович",
+  "user" : "Овсянникова Анастасия Елисеевна"
+}, {
+  "id" : "ddf299df-f992-40f0-98f2-52e087b19f2b",
+  "equipment" : "IP-телефон Cisco CP-7940G",
+  "category" : "телефон",
+  "guaranteeDate" : "01.01.2030",
+  "isUsed" : true,
+  "price" : 6100,
+  "location" : "офис, кабинет № 15",
+  "responsiblePerson" : "Новикова Виктория Романовна",
+  "user" : "Новикова Виктория Романовна"
+}, {
+  "id" : "dfae5f87-9f0d-4972-9fb7-ec4b1cd49ad2",
+  "equipment" : "IP-телефон Cisco CP-7940G",
+  "category" : "телефон",
+  "guaranteeDate" : "01.01.2030",
+  "isUsed" : true,
+  "price" : 6100,
+  "location" : "офис, кабинет № 12",
+  "responsiblePerson" : "Иванов Иван Иванович",
+  "user" : "Федорова Ника Кирилловна"
+} ]

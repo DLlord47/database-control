@@ -1,0 +1,12 @@
+Id,Name,RegistrationDateTime,Email,Position,Role
+54d31c98-5a28-4038-9136-d263b82a513b,Иванов Иван Иванович,2023-01-01T08:00:00,ivanovii@crafted.su,Инженер,User
+56426e70-fe76-44e9-8016-db14743fa019,Петров Петр Петрович,2023-02-15T11:00:00,petrovpp@crafted.su,Бухгалтер,User
+03470de5-790f-4b5d-8086-87fe6b0bea44,Сидоров Сидор Сидорович,2023-04-01T14:00:00,sidorovss@crafted.su,Секретарь,Admin
+59ab648d-974c-43d0-9ed3-4018db0ca78c,Кузнецова Анна Владимировна,2023-05-16T17:00:00,kuznetsovaav@crafted.su,Менеджер,Manager
+59e257de-2055-485d-b43e-d68dd6ac53cb,Смирнов Дмитрий Александрович,2023-06-30T20:00:00,smirnovda@crafted.su,Администратор,Manager
+12b76147-59b5-4deb-a3f1-b70ce9894250,Попова Елена Сергеевна,2023-08-14T23:00:00,popovaes@crafted.su,Директор,Manager
+f4e8663e-8edc-4087-a417-5361e002221a,Васильев Алексей Николаевич,2023-09-29T02:00:00,vasilyevan@crafted.su,Программист,Admin
+5fb3c9c0-91fa-43bc-9fdf-7325ced30985,Новикова Ольга Дмитриевна,2023-11-13T05:00:00,novikovaod@crafted.su,Аналитик,User
+de42a00f-7f43-4d10-808d-bee47fdeef49,Бычков Алексей Андреевич,2022-06-17T09:00:00,dlord4840@gmail.com,Генеральный директор,Manager
+de42a00f-7f43-4d10-808d-bee47fdeef50,Абоба Абобов Абобович,2022-06-17T09:00:00,dlord4840@gmail.com,Генеральный директор,Admin
+de42a00f-7f43-4d10-808d-bee47fdeef51,Абуба Абубов Абубович,2022-06-17T09:00:00,dlord4840@gmail.com,Генеральный директор,User
