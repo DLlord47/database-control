@@ -5,6 +5,8 @@ import org.http4k.core.Request
 import java.time.LocalDate
 import java.util.UUID
 
+private val EMAIL_REGEX = Regex("^[A-Za-z0-9._%+'-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
 fun validatePostRequest(
     request: Request,
     userList: List<User>,
@@ -306,24 +308,27 @@ fun validatePatchRequest(
         field: String,
         special: Boolean = false,
     ): String? {
+        if (!jsonMap.containsKey(field)) {
+            return null
+        }
         val value = jsonMap[field]
         return when {
-            value == null && !special -> {
+            value == null && special -> {
+                addError(field, null, "NULL-значение")
                 null
             }
 
-            value !is String && special -> {
+            value == null -> {
+                null
+            }
+
+            value !is String -> {
                 addError(field, value, "Ожидается строка")
                 null
-            }
-
-            value is String -> {
-                value
             }
 
             else -> {
-                addError(field, value, "Ожидается строка")
-                null
+                value
             }
         }
     }
@@ -331,8 +336,12 @@ fun validatePatchRequest(
     val equipmentRaw = jsonMap["Equipment"]
     val equipment =
         when {
+            !jsonMap.containsKey("Equipment") -> {
+                null
+            }
+
             equipmentRaw == null -> {
-                addError("Equipment", null, "Отсутствует поле")
+                addError("Equipment", null, "NULL-значение")
                 null
             }
 
@@ -415,7 +424,7 @@ fun validatePatchRequest(
 
             is String -> {
                 if (u.isBlank()) {
-                    null
+                    ""
                 } else {
                     try {
                         val uuid = UUID.fromString(u)
@@ -575,6 +584,10 @@ fun validatePostUserRequest(
                 null
             }
         }
+
+    if (email != null && !EMAIL_REGEX.matches(email.trim())) {
+        addError("Email", email, "Некорректный формат email")
+    }
 
     if (email != null && userList.any { it.email.equals(email, ignoreCase = true) }) {
         addError("Email", email, "Пользователь с таким email уже существует")

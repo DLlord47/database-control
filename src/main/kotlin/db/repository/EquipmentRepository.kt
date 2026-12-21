@@ -96,6 +96,31 @@ class EquipmentRepository internal constructor(
         }
     }
 
+    fun insert(
+        connection: Connection,
+        equipment: Equipment,
+    ) {
+        connection
+            .prepareStatement(
+                "INSERT INTO equipment (id, equipment, category, guarantee_date, price, location, " +
+                    "responsible_person, user_id, is_used, status, written_off_at) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            ).use { statement ->
+                statement.setString(1, equipment.id.toString())
+                statement.setString(2, equipment.equipment)
+                statement.setString(3, equipment.category)
+                statement.setLocalDate(4, equipment.guaranteeDate)
+                statement.setBigDecimal(5, equipment.price)
+                statement.setString(6, equipment.location)
+                statement.setString(7, equipment.responsiblePerson.toString())
+                statement.setUuid(8, equipment.user)
+                statement.setBoolean(9, equipment.isUsed)
+                statement.setString(10, equipment.status.name)
+                statement.setOffsetDateTime(11, equipment.writtenOffAt)
+                statement.executeUpdate()
+            }
+    }
+
     fun update(
         connection: Connection,
         equipment: Equipment,

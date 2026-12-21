@@ -1,81 +1,45 @@
 package ru.yarsu
 
-import sun.misc.Signal
-import java.util.UUID
+import db.DbModule
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
 
 fun main(args: Array<String>) {
     try {
         commander.parse(*args)
-        val equipmentFile = webArgs.filePath
-        val logFile = webArgs.logFile
-        val userFile = webArgs.usersFile
-        val port = webArgs.port
-        val secret = webArgs.secret
-
-        if (equipmentFile == null) {
-            throw Exception("missing --equipment-file")
-        }
-
-        if (logFile == null) {
-            throw Exception("missing --log-file")
-        }
-
-        if (userFile == null) {
-            throw Exception("missing --users-file")
-        }
-
-        if (secret == null) {
-            throw Exception("missing --secret")
-        }
+        val port = webArgs.port ?: throw Exception("missing --port")
+        val secret = webArgs.secret ?: throw Exception("missing --secret")
 
         AuthService.initialize(secret)
 
-        val equipmentFileObj = java.io.File(equipmentFile)
-        if (!equipmentFileObj.exists()) {
-            throw Exception("file not found «$equipmentFile»")
-        }
+        DbModule.connect().use { db ->
+            CsvImporter.importIfEmpty(
+                db = db,
+                usersFile = webArgs.usersFile,
+                equipmentFile = webArgs.filePath,
+                logFile = webArgs.logFile,
+            )
 
-        val userList = readUserData(userFile)
-        val logList = readLogData(logFile)
-        val equipmentList = readEquipmentData(equipmentFile)
-
-        FileStorage.initialize(equipmentFile, logFile, equipmentList, logList)
-
-        // file connection check
-        val personsUuids = mutableListOf<UUID>()
-        for (log in logList) {
-            personsUuids.add(log.responsiblePerson)
-        }
-        for (equipment in equipmentList) {
-            personsUuids.add(equipment.responsiblePerson)
-            if (equipment.user != null) {
-                personsUuids.add(equipment.user)
+            if (db.userService.listSorted().isEmpty()) {
+                throw Exception(
+                    "Database is empty: pass --users-file=<path> (and optionally " +
+                        "--equipment-file=<path> --log-file=<path>) to import CSV data",
+                )
             }
+
+            val server = startServer(port, db)
+            val closed = AtomicBoolean(false)
+            val close = {
+                if (closed.compareAndSet(false, true)) {
+                    runCatching { server.stop() }
+                    runCatching { db.close() }
+                }
+            }
+            Runtime.getRuntime().addShutdownHook(Thread({ close() }, "ShutdownHook"))
+
+            println("Server started on http://localhost:$port")
+            Thread.currentThread().join()
         }
-        val userIds = userList.map { it.id }.toSet()
-        val missingIds = personsUuids.filter { it !in userIds }
-        if (missingIds.isNotEmpty()) {
-            throw Exception("Найдены ссылки на несуществующих пользователей: $missingIds")
-        }
-
-        // starting server
-        if (port == null) {
-            throw Exception("missing --port")
-        }
-
-        startServer(port, equipmentList, logList, userList)
-
-        Runtime.getRuntime().addShutdownHook(
-            Thread {
-                FileStorage.saveAll()
-            }.apply {
-                name = "ShutdownSaver"
-            },
-        )
-
-        Thread.currentThread().join()
     } catch (ex: Exception) {
         println("ERROR: ${ex.message}")
         System.err.println(ex.message)
@@ -83,4 +47,5 @@ fun main(args: Array<String>) {
     }
 }
 
-// run --args='--equipment-file="D:\домашка\dz_po_kotlin\Application-Export\data\equipment.csv" --log-file="D:\домашка\dz_po_kotlin\Application-Export\data\log.csv" --users-file="D:\домашка\dz_po_kotlin\Application-Export\data\users.csv" --port=9000 --secret=AbObA'
+// Run with the sample CSV data on first start (imported into the database once):
+// ./gradlew run --args="--users-file=data/users.csv --equipment-file=data/equipment.csv --log-file=data/log.csv --port=9000 --secret=AbObA"

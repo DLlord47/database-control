@@ -1,34 +1,39 @@
 package ru.yarsu
 
+import db.DbModule
+import db.exception.AccessDeniedException
+import db.exception.AlreadyWrittenOffException
+import db.exception.DataIntegrityException
+import db.exception.DuplicateEmailException
+import db.exception.NotFoundException
+import db.model.CreateEquipmentCommand
+import db.model.EquipmentStatus
+import db.model.PatchEquipmentCommand
+import db.model.RegisterUserCommand
+import db.service.UserService
 import org.http4k.core.Request
 import org.http4k.core.Response
 import org.http4k.core.Status
 import org.http4k.lens.LensFailure
-import org.http4k.routing.path
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 
-// fun getCurrentUser(
-//    request: Request,
-//    userList: List<User>,
-// ): User? {
-//    val authHeader = request.header("Authorization")
-//    val token =
-//        authHeader?.takeIf { it.startsWith("Bearer ") }?.substring(7)
-//            ?: return null
-//
-//    val userId =
-//        AuthService.getUserIdFromToken(token)
-//            ?: return null
-//
-//    return userList.find { it.id == userId }
-// }
+private val EQUIPMENT_CATEGORIES = listOf("Монитор", "Телефон", "Принтер", "Другое", "ПК")
+private val RECORDS_PER_PAGE_VALUES = listOf(5, 10, 20, 50)
+
+private fun jsonError(
+    status: Status,
+    message: String,
+): Response = Response(status).withJson(mapOf("Error" to message))
+
+private fun badRequest(error: Throwable): Response = jsonError(Status.BAD_REQUEST, error.message ?: "Некорректный запрос")
 
 fun authenticateUser(
     request: Request,
-    userList: List<User>,
+    users: UserService,
 ): Pair<Response?, User?> {
     val authHeader = request.header("Authorization")
 
@@ -36,7 +41,7 @@ fun authenticateUser(
     if (authHeader == null || !authHeader.startsWith("Bearer ")) {
         val errorResponse =
             Response(Status.UNAUTHORIZED)
-                .header("WWW-Authenticate", "Bearer") // Чистый Bearer по RFC
+                .header("WWW-Authenticate", "Bearer")
                 .withJson(mapOf("error" to "Missing or malformed access token"))
         return Pair(errorResponse, null)
     }
@@ -53,7 +58,7 @@ fun authenticateUser(
         return Pair(errorResponse, null)
     }
 
-    val currentUser = userList.find { it.id == userId }
+    val currentUser = users.findById(userId)?.toApiUser()
 
     // 3. Токен валидный, но пользователя с таким ID нет в системе
     if (currentUser == null) {
@@ -64,76 +69,71 @@ fun authenticateUser(
         return Pair(errorResponse, null)
     }
 
-    // Все проверки пройдены успешно
     return Pair(null, currentUser)
+}
+
+private fun validatePagination(
+    page: Int,
+    perPage: Int,
+): Response? {
+    if (page < 1) {
+        return Response(Status.BAD_REQUEST)
+            .header("Content-Type", "application/json; charset=utf-8")
+            .body("""{"Error":"Некорректное значение параметра page. Ожидается натуральное число"}""")
+    }
+    if (perPage !in RECORDS_PER_PAGE_VALUES) {
+        return Response(Status.BAD_REQUEST)
+            .header("Content-Type", "application/json; charset=utf-8")
+            .body("""{"Error":"Количество записей на странице должно быть: 5, 10, 20 или 50"}""")
+    }
+    return null
 }
 
 fun handleGetEquipment(
     request: Request,
-    equipmentList: List<Equipment>,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, _) = authenticateUser(request, db.userService)
     if (authError != null) return authError
 
     return try {
         val page = Lenses.page(request)
         val perPage = Lenses.recordsPerPage(request)
+        validatePagination(page, perPage)?.let { return it }
 
-        if (page < 1) {
-            return Response(Status.BAD_REQUEST)
-                .header("Content-Type", "application/json; charset=utf-8")
-                .body("""{"Error":"Некорректное значение параметра page. Ожидается натуральное число"}""")
-        }
-
-        if (perPage !in listOf(5, 10, 20, 50)) {
-            return Response(Status.BAD_REQUEST)
-                .header("Content-Type", "application/json; charset=utf-8")
-                .body("""{"Error":"Количество записей на странице должно быть: 5, 10, 20 или 50"}""")
-        }
-
-        val sorted = sortEquipment(equipmentList)
-        val start = (page - 1) * perPage
-        val end = minOf(start + perPage, sorted.size)
-        val paged = if (start < sorted.size) sorted.subList(start, end) else emptyList()
-
-        val json = equipmentListJsonArray(paged)
+        val items = db.equipmentService.listPage(page, perPage).map { it.toApiEquipment() }
+        val json = equipmentListJsonArray(items)
 
         Response(Status.OK)
             .header("Content-Type", "application/json; charset=utf-8")
             .body(json)
     } catch (e: Exception) {
-        Response(Status.BAD_REQUEST)
-            .header("Content-Type", "application/json; charset=utf-8")
-            .body("""{"Error":"${e.message}"}""")
+        badRequest(e)
     }
 }
 
 fun handleGetEquipmentById(
     request: Request,
-    equipmentList: List<Equipment>,
-    logList: List<LogEntry>,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, _) = authenticateUser(request, db.userService)
     if (authError != null) return authError
     return try {
         val id = Lenses.equipmentId(request)
-        val found = equipmentList.find { it.id == id }
+        val details = db.equipmentService.getDetails(id)
 
-        if (found == null) {
-            return Response(Status.NOT_FOUND).withJson(mapOf("EquipmentId" to "$id", "error" to "Элемент техники не найден"))
+        if (details == null || details.equipment.status != EquipmentStatus.ACTIVE) {
+            return Response(Status.NOT_FOUND)
+                .withJson(mapOf("EquipmentId" to "$id", "error" to "Элемент техники не найден"))
         }
 
-        val equipmentLogs = logList.filter { it.equipment == id }
-
-        val sortedLogs =
-            equipmentLogs.sortedWith(
-                compareByDescending<LogEntry> { it.logDateTime }
-                    .thenBy { it.id },
+        val userList = db.userService.listSorted().map { it.toApiUser() }
+        val json =
+            equipmentByIdJsonStr(
+                details.equipment.toApiEquipment(),
+                details.logs.map { it.toApiLog() },
+                userList,
             )
-
-        val json = equipmentByIdJsonStr(found, sortedLogs, userList)
 
         Response(Status.OK)
             .header("Content-Type", "application/json; charset=utf-8")
@@ -151,26 +151,14 @@ fun handleGetEquipmentById(
 
 fun handleGetUnusedEquipment(
     request: Request,
-    equipmentList: List<Equipment>,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, _) = authenticateUser(request, db.userService)
     if (authError != null) return authError
     return try {
         val page = Lenses.page(request)
         val perPage = Lenses.recordsPerPage(request)
-
-        if (page < 1) {
-            return Response(Status.BAD_REQUEST)
-                .header("Content-Type", "application/json; charset=utf-8")
-                .body("""{"Error":"Некорректное значение параметра page. Ожидается натуральное число"}""")
-        }
-
-        if (perPage !in listOf(5, 10, 20, 50)) {
-            return Response(Status.BAD_REQUEST)
-                .header("Content-Type", "application/json; charset=utf-8")
-                .body("""{"Error":"Количество записей на странице должно быть: 5, 10, 20 или 50"}""")
-        }
+        validatePagination(page, perPage)?.let { return it }
 
         val categoriesRaw = Lenses.category(request)
         val categories =
@@ -178,52 +166,52 @@ fun handleGetUnusedEquipment(
                 ?.split(",")
                 ?.filter { it.isNotBlank() }
                 ?.takeIf { it.isNotEmpty() }
+                ?.toSet()
 
         if (categoriesRaw != null) {
-            val rawCategories = categoriesRaw.split(",").map { it }
-
-            for (rawCategory in rawCategories) {
+            for (rawCategory in categoriesRaw.split(",")) {
                 val trimmed = rawCategory.trim()
                 if (trimmed.isEmpty()) continue
                 if (rawCategory != trimmed) {
                     return Response(Status.BAD_REQUEST)
                         .withJson(
-                            mapOf("Error" to "Некорректное значение параметра category: '$rawCategory' (содержит пробелы или табуляции)"),
+                            mapOf(
+                                "Error" to
+                                    "Некорректное значение параметра category: '$rawCategory' " +
+                                    "(содержит пробелы или табуляции)",
+                            ),
                         )
                 }
-                if (trimmed !in listOf("Монитор", "Телефон", "Принтер", "Другое", "ПК")) {
+                if (trimmed !in EQUIPMENT_CATEGORIES) {
                     return Response(Status.BAD_REQUEST)
                         .withJson(mapOf("Error" to "Некорректное значение параметра category: $trimmed"))
                 }
             }
         }
 
-        val sortedAndFiltred =
-            sortEquipment(equipmentList).filter {
-                !it.isUsed && (categories == null || it.category in categories)
-            }
-        val start = (page - 1) * perPage
-        val end = minOf(start + perPage, sortedAndFiltred.size)
-        val paged = if (start < sortedAndFiltred.size) sortedAndFiltred.subList(start, end) else emptyList()
-
-        val json = equipmentListJsonArray(paged, isUsedFlag = false)
+        val items =
+            db.equipmentService
+                .listPage(
+                    page = page,
+                    perPage = perPage,
+                    onlyUnused = true,
+                    categories = categories,
+                ).map { it.toApiEquipment() }
+        val json = equipmentListJsonArray(items, isUsedFlag = false)
 
         Response(Status.OK)
             .header("Content-Type", "application/json; charset=utf-8")
             .body(json)
     } catch (e: Exception) {
-        Response(Status.BAD_REQUEST)
-            .header("Content-Type", "application/json; charset=utf-8")
-            .body("""{"Error":"${e.message}"}""")
+        badRequest(e)
     }
 }
 
 fun handleGetEquipmentToReplace(
     request: Request,
-    equipmentList: List<Equipment>,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, currentUser) = authenticateUser(request, db.userService)
     if (authError != null) return authError
     if (currentUser!!.role != "Admin") {
         return Response(Status.UNAUTHORIZED)
@@ -232,59 +220,36 @@ fun handleGetEquipmentToReplace(
     return try {
         val page = Lenses.page(request)
         val perPage = Lenses.recordsPerPage(request)
-
-        if (page < 1) {
-            return Response(Status.BAD_REQUEST)
-                .header("Content-Type", "application/json; charset=utf-8")
-                .body("""{"Error":"Некорректное значение параметра page. Ожидается натуральное число"}""")
-        }
-
-        if (perPage !in listOf(5, 10, 20, 50)) {
-            return Response(Status.BAD_REQUEST)
-                .header("Content-Type", "application/json; charset=utf-8")
-                .body("""{"Error":"Количество записей на странице должно быть: 5, 10, 20 или 50"}""")
-        }
+        validatePagination(page, perPage)?.let { return it }
 
         val timeStr = Lenses.timeRaw(request)
-
-        val dateTime =
+        val targetDate =
             try {
-                LocalDateTime.parse(timeStr, DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+                LocalDateTime.parse(timeStr, DateTimeFormatter.ISO_LOCAL_DATE_TIME).toLocalDate()
             } catch (e: Exception) {
                 return Response(Status.BAD_REQUEST)
-                    .header("Content-Type", "application/json; charset=utf-8")
-                    .body("""{"Error": "Некорректный формат time. Ожидается ISO дата-время: $timeStr"}""")
+                    .withJson(mapOf("Error" to "Некорректный формат time. Ожидается ISO дата-время: $timeStr"))
             }
 
-        val targetDate = dateTime.toLocalDate()
-
-        val sortedAndFiltred =
-            sortEquipment(equipmentList).filter {
-                !it.guaranteeDate.isAfter(targetDate)
-            }
-
-        val start = (page - 1) * perPage
-        val end = minOf(start + perPage, sortedAndFiltred.size)
-        val paged = if (start < sortedAndFiltred.size) sortedAndFiltred.subList(start, end) else emptyList()
-
-        val json = equipmentListJsonArray(paged, isUsedFlag = false, guaranteeDateFlag = true)
+        val items =
+            db.equipmentService
+                .listPage(page = page, perPage = perPage, guaranteeBefore = targetDate)
+                .map { it.toApiEquipment() }
+        val json = equipmentListJsonArray(items, isUsedFlag = false, guaranteeDateFlag = true)
 
         Response(Status.OK)
             .header("Content-Type", "application/json; charset=utf-8")
             .body(json)
     } catch (e: Exception) {
-        Response(Status.BAD_REQUEST)
-            .header("Content-Type", "application/json; charset=utf-8")
-            .body("""{"Error":"${e.message}"}""")
+        badRequest(e)
     }
 }
 
 fun handleGetStatistic(
     request: Request,
-    equipmentList: List<Equipment>,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, currentUser) = authenticateUser(request, db.userService)
     if (authError != null) return authError
     if (currentUser!!.role != "Admin" && currentUser.role != "Manager") {
         return Response(Status.UNAUTHORIZED)
@@ -293,37 +258,38 @@ fun handleGetStatistic(
     return try {
         val mode = Lenses.byType(request)
 
-        if (mode !in listOf("category", "person")) {
+        if (mode != "category" && mode != "person") {
             return Response(Status.BAD_REQUEST)
                 .header("Content-Type", "application/json; charset=utf-8")
                 .body("""{"Error":"Параметр by-type указан некорректно. Ожидается category или person"}""")
         }
 
-        val statList = statList(equipmentList, userList, mode)
-        val sorted = sortStatistic(statList, mode)
-
+        val stats =
+            when (mode) {
+                "category" -> db.statisticsService.byCategory().map { it.toApiStat() }
+                else -> db.statisticsService.byPerson().map { it.toApiStat() }
+            }
+        val sorted = sortStatistic(stats, mode)
+        val userList = db.userService.listSorted().map { it.toApiUser() }
         val json = statListJsonArray(sorted, userList, mode)
 
         Response(Status.OK)
             .header("Content-Type", "application/json; charset=utf-8")
             .body(json)
     } catch (e: Exception) {
-        Response(Status.BAD_REQUEST)
-            .header("Content-Type", "application/json; charset=utf-8")
-            .body("""{"Error":"${e.message}"}""")
+        badRequest(e)
     }
 }
 
 fun handleGetLogById(
     request: Request,
-    logList: List<LogEntry>,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, _) = authenticateUser(request, db.userService)
     if (authError != null) return authError
     return try {
         val id = Lenses.logId(request)
-        val found = logList.find { it.id == id }
+        val found = db.logService.getById(id)
 
         if (found == null) {
             return Response(Status.NOT_FOUND)
@@ -331,7 +297,8 @@ fun handleGetLogById(
                 .body("""{"LogId": "$id"}""")
         }
 
-        val json = logByIdJsonStr(found, userList)
+        val userList = db.userService.listSorted().map { it.toApiUser() }
+        val json = logByIdJsonStr(found.toApiLog(), userList)
 
         Response(Status.OK)
             .header("Content-Type", "application/json; charset=utf-8")
@@ -349,11 +316,11 @@ fun handleGetLogById(
 
 fun handleGetUsers(
     request: Request,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, _) = authenticateUser(request, db.userService)
     if (authError != null) return authError
-    val sorted = sortUsers(userList)
+    val sorted = db.userService.listSorted().map { it.toApiUser() }
     return try {
         val json = usersListJsonArray(sorted)
 
@@ -361,25 +328,22 @@ fun handleGetUsers(
             .header("Content-Type", "application/json; charset=utf-8")
             .body(json)
     } catch (e: Exception) {
-        Response(Status.BAD_REQUEST)
-            .header("Content-Type", "application/json; charset=utf-8")
-            .body("""{"Error":"${e.message}"}""")
+        badRequest(e)
     }
 }
 
 fun handlePostEquipment(
     request: Request,
-    equipmentList: MutableList<Equipment>,
-    logList: MutableList<LogEntry>,
-    userList: MutableList<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, currentUser) = authenticateUser(request, db.userService)
     if (authError != null) return authError
     if (currentUser!!.role != "Admin") {
         return Response(Status.UNAUTHORIZED)
             .withJson(mapOf("Error" to "Only admin can add equipment"))
     }
 
+    val userList = db.userService.listSorted().map { it.toApiUser() }
     val (errors, createRequest) = validatePostRequest(request, userList)
 
     if (errors.isNotEmpty()) {
@@ -393,52 +357,38 @@ fun handlePostEquipment(
             .body(objectMapper.writeValueAsString(errors))
     }
 
-    val newId = UUID.randomUUID()
-    val userUuid = createRequest?.User?.let { UUID.fromString(it) }
-    val isUsed = userUuid != null
+    return try {
+        val result =
+            db.equipmentService.create(
+                CreateEquipmentCommand(
+                    equipment = createRequest!!.Equipment,
+                    category = createRequest.Category,
+                    guaranteeDate = LocalDate.parse(createRequest.GuaranteeDate),
+                    price = BigDecimal.valueOf(createRequest.Price),
+                    location = createRequest.Location,
+                    responsiblePerson = currentUser.id,
+                    user = createRequest.User?.let(UUID::fromString),
+                    operation = createRequest.Operation,
+                    text = createRequest.Text,
+                ),
+            )
 
-    val newEquipment =
-        Equipment(
-            id = newId,
-            equipment = createRequest!!.Equipment,
-            category = createRequest.Category,
-            guaranteeDate = LocalDate.parse(createRequest.GuaranteeDate),
-            isUsed = isUsed,
-            price = createRequest.Price,
-            location = createRequest.Location,
-            responsiblePerson = currentUser.id,
-            user = userUuid,
+        Response(Status.CREATED).withJson(
+            mapOf(
+                "EquipmentId" to result.equipmentId.toString(),
+                "LogId" to result.logId.toString(),
+            ),
         )
-
-    val logId = UUID.randomUUID()
-    val newLog =
-        LogEntry(
-            id = logId,
-            equipment = newId,
-            responsiblePerson = currentUser.id,
-            operation = createRequest.Operation,
-            text = createRequest.Text,
-            logDateTime = LocalDateTime.now(),
-        )
-
-    logList.add(newLog)
-    equipmentList.add(newEquipment)
-
-    return Response(Status.CREATED).withJson(
-        mapOf(
-            "EquipmentId" to newId.toString(),
-            "LogId" to logId.toString(),
-        ),
-    )
+    } catch (e: Exception) {
+        badRequest(e)
+    }
 }
 
 fun handlePatchEquipment(
     request: Request,
-    equipmentList: MutableList<Equipment>,
-    logList: MutableList<LogEntry>,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, currentUser) = authenticateUser(request, db.userService)
     if (authError != null) return authError
 
     val equipmentId =
@@ -449,24 +399,27 @@ fun handlePatchEquipment(
                 .withJson(mapOf("Error" to "Некорректный ID: ${e.message}"))
         }
 
-    val index = equipmentList.indexOfFirst { it.id == equipmentId }
-    if (index == -1) {
+    val existing =
+        try {
+            db.equipmentService.getById(equipmentId)
+        } catch (e: Exception) {
+            return badRequest(e)
+        }
+    if (existing == null || existing.status != EquipmentStatus.ACTIVE) {
         return Response(Status.NOT_FOUND)
             .withJson(mapOf("Error" to "Equipment not found"))
     }
 
-    val oldEquipment = equipmentList[index]
-
     when (currentUser!!.role) {
         "User" -> {
-            if (oldEquipment.user != currentUser.id) {
+            if (existing.user != currentUser.id) {
                 return Response(Status.UNAUTHORIZED)
                     .withJson(mapOf("Error" to "You can only edit equipment you use"))
             }
         }
 
         "Admin" -> {
-            if (oldEquipment.responsiblePerson != currentUser.id) {
+            if (existing.responsiblePerson != currentUser.id) {
                 return Response(Status.UNAUTHORIZED)
                     .withJson(mapOf("Error" to "You can only edit equipment you are responsible for"))
             }
@@ -478,6 +431,7 @@ fun handlePatchEquipment(
         }
     }
 
+    val userList = db.userService.listSorted().map { it.toApiUser() }
     val (errors, patchRequest) = validatePatchRequest(request, userList, currentUser.role)
 
     if (errors.isNotEmpty()) {
@@ -491,82 +445,49 @@ fun handlePatchEquipment(
             .body(objectMapper.writeValueAsString(errors))
     }
 
-    var changed = false
-    val updatedEquipment =
-        when (currentUser.role) {
-            "User" -> {
-                val newLocation = patchRequest?.Location
-                if (newLocation != null && newLocation != oldEquipment.location) {
-                    changed = true
-                    oldEquipment.copy(location = newLocation)
-                } else {
-                    oldEquipment
-                }
-            }
+    val patch = patchRequest ?: return jsonError(Status.BAD_REQUEST, "Некорректный запрос")
 
-            "Admin" -> {
-                val oldCopy = oldEquipment
-                val updated =
-                    oldEquipment.copy(
-                        equipment = patchRequest?.Equipment ?: oldEquipment.equipment,
-                        category = patchRequest?.Category ?: oldEquipment.category,
-                        guaranteeDate = patchRequest?.GuaranteeDate?.let { LocalDate.parse(it) } ?: oldEquipment.guaranteeDate,
-                        price = patchRequest?.Price ?: oldEquipment.price,
-                        location = patchRequest?.Location ?: oldEquipment.location,
-                        responsiblePerson = patchRequest?.ResponsiblePerson?.let { UUID.fromString(it) } ?: oldEquipment.responsiblePerson,
-                        user =
-                            if (patchRequest?.User != null) {
-                                if (patchRequest.User.isBlank()) null else UUID.fromString(patchRequest.User)
-                            } else {
-                                oldEquipment.user
-                            },
-                        isUsed =
-                            if (patchRequest?.User != null) {
-                                patchRequest.User.isNotBlank()
-                            } else {
-                                oldEquipment.isUsed
-                            },
-                    )
-                if (updated != oldCopy) {
-                    changed = true
-                }
-
-                updated
-            }
-
-            else -> {
-                oldEquipment
-            }
-        }
-
-    if (changed) {
-        val logId = UUID.randomUUID()
-        val newLog =
-            LogEntry(
-                id = logId,
-                equipment = equipmentId,
-                responsiblePerson = currentUser.id, // МОЛ — текущий пользователь
-                operation = patchRequest?.Operation ?: "Редактирование",
-                text = patchRequest?.Text ?: "Изменены данные оборудования",
-                logDateTime = LocalDateTime.now(),
+    return try {
+        val result =
+            db.equipmentService.patch(
+                equipmentId = equipmentId,
+                actorId = currentUser.id,
+                command =
+                    PatchEquipmentCommand(
+                        equipment = patch.Equipment,
+                        category = patch.Category,
+                        guaranteeDate = patch.GuaranteeDate?.let(LocalDate::parse),
+                        price = patch.Price?.let(BigDecimal::valueOf),
+                        location = patch.Location,
+                        responsiblePerson = patch.ResponsiblePerson?.let(UUID::fromString),
+                        user = patch.User?.takeIf { it.isNotBlank() }?.let(UUID::fromString),
+                        clearUser = patch.User != null && patch.User.isBlank(),
+                        operation = patch.Operation,
+                        text = patch.Text,
+                    ),
             )
 
-        logList.add(newLog)
-
-        equipmentList[index] = updatedEquipment
-        return Response(Status.CREATED).withJson(mapOf("LogId" to logId.toString()))
+        if (result == null) {
+            Response(Status.NO_CONTENT)
+        } else {
+            Response(Status.CREATED).withJson(mapOf("LogId" to result.logId.toString()))
+        }
+    } catch (e: NotFoundException) {
+        Response(Status.NOT_FOUND).withJson(mapOf("Error" to "Equipment not found"))
+    } catch (e: AlreadyWrittenOffException) {
+        Response(Status.NOT_FOUND).withJson(mapOf("Error" to "Equipment not found"))
+    } catch (e: AccessDeniedException) {
+        Response(Status.UNAUTHORIZED).withJson(mapOf("Error" to e.message))
+    } catch (e: Exception) {
+        badRequest(e)
     }
-
-    return Response(Status.NO_CONTENT)
 }
 
 fun handleDeleteEquipment(
     request: Request,
-    equipmentList: MutableList<Equipment>,
-    logList: MutableList<LogEntry>,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, currentUser) = authenticateUser(request, db.userService)
     if (authError != null) return authError
     if (currentUser!!.role != "Admin") {
         return Response(Status.UNAUTHORIZED)
@@ -575,50 +496,45 @@ fun handleDeleteEquipment(
 
     return try {
         val id = Lenses.equipmentId(request)
-
-        val index = equipmentList.indexOfFirst { it.id == id }
-        if (index == -1) {
+        val equipment = db.equipmentService.getById(id)
+        if (equipment == null || equipment.status != EquipmentStatus.ACTIVE) {
             return Response(Status.NOT_FOUND)
                 .withJson(mapOf("EquipmentId" to "$id", "Error" to "Элемент техники не найден"))
         }
-
-        val equipment = equipmentList[index]
 
         if (equipment.responsiblePerson != currentUser.id) {
             return Response(Status.UNAUTHORIZED)
                 .withJson(mapOf("Error" to "You can only delete equipment you are responsible for"))
         }
 
-        val logId = UUID.randomUUID()
-        val newLog =
-            LogEntry(
-                id = logId,
-                equipment = id,
-                responsiblePerson = currentUser.id,
+        val result =
+            db.equipmentService.writeOff(
+                equipmentId = id,
+                actorId = currentUser.id,
                 operation = "Списание: ${equipment.equipment}",
                 text = "",
-                logDateTime = LocalDateTime.now(),
             )
 
-        logList.add(newLog)
-        equipmentList.removeAt(index)
-
-        Response(Status.OK).withJson(mapOf("LogId" to logId.toString()))
+        Response(Status.OK).withJson(mapOf("LogId" to result.logId.toString()))
     } catch (e: LensFailure) {
         Response(Status.BAD_REQUEST)
             .withJson(mapOf("Error" to "Некорректный ID: ${e.message}"))
+    } catch (e: NotFoundException) {
+        Response(Status.NOT_FOUND)
+            .withJson(mapOf("EquipmentId" to "not found", "Error" to "Элемент техники не найден"))
+    } catch (e: AlreadyWrittenOffException) {
+        Response(Status.NOT_FOUND)
+            .withJson(mapOf("EquipmentId" to "not found", "Error" to "Элемент техники не найден"))
     } catch (e: Exception) {
-        Response(Status.BAD_REQUEST)
-            .withJson(mapOf("Error" to e.message))
+        badRequest(e)
     }
 }
 
 fun handlePutLog(
     request: Request,
-    logList: MutableList<LogEntry>,
-    userList: List<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, currentUser) = authenticateUser(request, db.userService)
     if (authError != null) return authError
     if (currentUser!!.role != "Admin") {
         return Response(Status.UNAUTHORIZED)
@@ -628,14 +544,10 @@ fun handlePutLog(
     return try {
         val id = Lenses.logId(request)
 
-        val index = logList.indexOfFirst { it.id == id }
-        if (index == -1) {
-            return Response(Status.NOT_FOUND).withJson(
-                mapOf("LogId" to id.toString()),
-            )
+        val oldLog = db.logService.getById(id)
+        if (oldLog == null) {
+            return Response(Status.NOT_FOUND).withJson(mapOf("LogId" to id.toString()))
         }
-
-        val oldLog = logList[index]
 
         if (oldLog.responsiblePerson != currentUser.id) {
             return Response(Status.UNAUTHORIZED)
@@ -679,30 +591,28 @@ fun handlePutLog(
                 .body(objectMapper.writeValueAsString(errors))
         }
 
-        val updatedLog =
-            oldLog.copy(
-                operation = operation!!.trim(),
-                text = text!!.trim(),
-            )
-        logList[index] = updatedLog
+        db.logService.update(id, currentUser.id, operation!!, text!!)
 
         Response(Status.NO_CONTENT)
     } catch (e: LensFailure) {
         Response(Status.BAD_REQUEST).withJson(
             mapOf("Error" to "Некорректное значение переданного параметра. Ожидается UUID"),
         )
+    } catch (e: AccessDeniedException) {
+        Response(Status.UNAUTHORIZED)
+            .withJson(mapOf("Error" to "You can only edit log entries you are responsible for"))
+    } catch (e: NotFoundException) {
+        Response(Status.NOT_FOUND).withJson(mapOf("LogId" to "not found"))
     } catch (e: Exception) {
-        Response(Status.BAD_REQUEST).withJson(
-            mapOf("Error" to e.message),
-        )
+        badRequest(e)
     }
 }
 
 fun handlePostUser(
     request: Request,
-    userList: MutableList<User>,
+    db: DbModule,
 ): Response {
-    val (authError, currentUser) = authenticateUser(request, userList)
+    val (authError, currentUser) = authenticateUser(request, db.userService)
     if (authError != null) return authError
 
     if (currentUser!!.role != "Manager") {
@@ -711,6 +621,7 @@ fun handlePostUser(
     }
 
     // Используем валидацию
+    val userList = db.userService.listSorted().map { it.toApiUser() }
     val (errors, createUserRequest) = validatePostUserRequest(request, userList)
 
     if (errors.isNotEmpty()) {
@@ -722,19 +633,33 @@ fun handlePostUser(
             .withJson(errors)
     }
 
-    val newId = UUID.randomUUID()
-    val newUser =
-        User(
-            id = newId,
-            name = createUserRequest!!.name,
-            registrationDateTime = LocalDateTime.now(),
-            email = createUserRequest.email,
-            position = createUserRequest.position,
-            role = createUserRequest.role,
-        )
+    return try {
+        val newUser =
+            db.userService.register(
+                RegisterUserCommand(
+                    name = createUserRequest!!.name,
+                    email = createUserRequest.email,
+                    position = createUserRequest.position,
+                    role = createUserRequest.role,
+                ),
+            )
 
-    userList.add(newUser)
-
-    return Response(Status.CREATED)
-        .withJson(mapOf("Id" to newId.toString()))
+        Response(Status.CREATED)
+            .withJson(mapOf("Id" to newUser.id.toString()))
+    } catch (e: DuplicateEmailException) {
+        Response(Status.BAD_REQUEST)
+            .withJson(
+                mapOf(
+                    "Email" to
+                        mapOf(
+                            "Value" to createUserRequest?.email,
+                            "Error" to "Пользователь с таким email уже существует",
+                        ),
+                ),
+            )
+    } catch (e: DataIntegrityException) {
+        badRequest(e)
+    } catch (e: Exception) {
+        badRequest(e)
+    }
 }

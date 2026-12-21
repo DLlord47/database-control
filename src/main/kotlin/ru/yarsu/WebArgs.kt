@@ -5,13 +5,13 @@ import com.beust.jcommander.Parameters
 
 @Parameters(separators = "=")
 class WebArgs {
-    @Parameter(names = ["--equipment-file"], description = "File path", required = true)
+    @Parameter(names = ["--equipment-file"], description = "Legacy equipment CSV imported into an empty database")
     var filePath: String? = null
 
-    @Parameter(names = ["--log-file"], description = "File path to log CSV", required = true)
+    @Parameter(names = ["--log-file"], description = "Legacy log CSV imported into an empty database")
     var logFile: String? = null
 
-    @Parameter(names = ["--users-file"], description = "File path to users CSV", required = true)
+    @Parameter(names = ["--users-file"], description = "Legacy users CSV imported into an empty database")
     var usersFile: String? = null
 
     @Parameter(names = ["--port"], description = "Port for web server", required = false)
