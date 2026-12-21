@@ -1,8 +1,7 @@
--- Stored procedures for complex/repeated operations executed on the DB server.
+
 
 DELIMITER $$
 
--- Creates an equipment item together with its initial log entry atomically.
 CREATE PROCEDURE sp_create_equipment_with_log(
     IN p_equipment_id CHAR(36),
     IN p_equipment VARCHAR(255),
@@ -39,8 +38,6 @@ BEGIN
     COMMIT;
 END$$
 
--- Marks an equipment item as written off and writes the corresponding log entry
--- in one transaction. Row locking makes concurrent write-offs safe.
 CREATE PROCEDURE sp_write_off_equipment(
     IN p_equipment_id CHAR(36),
     IN p_actor_id CHAR(36),
@@ -86,7 +83,6 @@ BEGIN
     COMMIT;
 END$$
 
--- Aggregated statistics by category are calculated on the server.
 CREATE PROCEDURE sp_get_statistics_by_category()
 BEGIN
     SELECT
@@ -100,7 +96,6 @@ BEGIN
     ORDER BY e.category;
 END$$
 
--- Aggregated statistics by responsible person are calculated on the server.
 CREATE PROCEDURE sp_get_statistics_by_person()
 BEGIN
     SELECT

@@ -1,7 +1,3 @@
--- Initial database schema for Application-Export.
--- All entities are normalized: roles and categories are dictionaries,
--- equipment and log entries reference users by foreign keys.
-
 CREATE TABLE roles (
     name VARCHAR(32) NOT NULL,
     CONSTRAINT pk_roles PRIMARY KEY (name),
@@ -40,8 +36,6 @@ CREATE TABLE equipment (
     location VARCHAR(255) NOT NULL,
     responsible_person CHAR(36) NOT NULL,
     user_id CHAR(36) NULL,
-    -- Denormalized flag kept consistent with user_id by a CHECK constraint:
-    -- equipment is in use exactly when a user is assigned to it.
     is_used TINYINT(1) NOT NULL DEFAULT 0,
     CONSTRAINT pk_equipment PRIMARY KEY (id),
     CONSTRAINT fk_equipment_category FOREIGN KEY (category) REFERENCES categories (name)
@@ -80,6 +74,5 @@ CREATE TABLE log_entries (
     INDEX idx_log_responsible (responsible_person)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_unicode_ci;
 
--- Reference data (dictionaries).
 INSERT INTO roles (name) VALUES ('User'), ('Admin'), ('Manager');
 INSERT INTO categories (name) VALUES ('Монитор'), ('ПК'), ('Телефон'), ('Принтер'), ('Другое');

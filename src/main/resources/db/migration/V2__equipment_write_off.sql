@@ -1,6 +1,3 @@
--- Schema evolution: equipment is not physically deleted (log entries must keep
--- referencing it), it is marked as written off instead.
-
 ALTER TABLE equipment
     ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' AFTER is_used,
     ADD COLUMN written_off_at DATETIME(6) NULL AFTER status,
