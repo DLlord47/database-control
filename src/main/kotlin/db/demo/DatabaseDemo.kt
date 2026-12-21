@@ -8,13 +8,6 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 
-/**
- * Small end-to-end demonstration of the database module. It connects to the
- * main database (running pending Flyway migrations if needed), creates demo
- * users and equipment, patches it, writes it off and prints statistics.
- *
- * Run with: ./gradlew runDbDemo
- */
 fun main() {
     DbModule.connect().use { db ->
         println("Connected to ${db.config.jdbcUrl}")

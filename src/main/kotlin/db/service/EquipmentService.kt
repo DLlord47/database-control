@@ -58,10 +58,6 @@ class EquipmentService internal constructor(
         return CreatedEquipmentResult(equipmentId, logId)
     }
 
-    /**
-     * Updates the equipment and appends a log entry in one transaction.
-     * Returns `null` if the patch does not change any field.
-     */
     fun patch(
         equipmentId: UUID,
         actorId: UUID,
@@ -112,10 +108,6 @@ class EquipmentService internal constructor(
             }
         }
 
-    /**
-     * Writes the equipment off via a stored procedure. The procedure locks the
-     * row, checks the current status and writes the log entry atomically.
-     */
     fun writeOff(
         equipmentId: UUID,
         actorId: UUID,

@@ -19,10 +19,6 @@ import java.util.UUID
 
 private fun utcCalendar(): Calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
 
-/**
- * Normalizes an instant to UTC with microsecond precision, matching
- * TIMESTAMP(6) columns.
- */
 internal fun OffsetDateTime.toUtcMicros(): OffsetDateTime = withOffsetSameInstant(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS)
 
 internal fun ResultSet.uuid(column: String): UUID = UUID.fromString(getString(column))

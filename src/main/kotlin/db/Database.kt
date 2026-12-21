@@ -24,30 +24,20 @@ internal fun createDataSource(
             this.poolName = poolName
             this.maximumPoolSize = maxPoolSize
             minimumIdle = 1
-            connectionTimeout = 10_000
-            validationTimeout = 5_000
+            connectionTimeout = 10000
+            validationTimeout = 5000
             isAutoCommit = true
             transactionIsolation = "TRANSACTION_READ_COMMITTED"
-            // All TIMESTAMP values are stored in UTC; convert on the client side.
             connectionInitSql = "SET time_zone = '+00:00'"
         }
     return HikariDataSource(hikariConfig)
 }
 
-/**
- * Thread-safe access point to the connection pool. Every call borrows its own
- * connection, so instances of repositories and services are stateless and can
- * be shared between threads.
- */
 class Database internal constructor(
     private val dataSource: HikariDataSource,
 ) : AutoCloseable {
     fun <T> read(block: (Connection) -> T): T = dataSource.connection.use(block)
 
-    /**
-     * Runs [block] inside a single transaction. The transaction is committed if
-     * the block returns normally and rolled back if it throws.
-     */
     fun <T> transaction(block: (Connection) -> T): T =
         dataSource.connection.use { connection ->
             val previousAutoCommit = connection.autoCommit
@@ -67,7 +57,6 @@ class Database internal constructor(
                 try {
                     connection.autoCommit = previousAutoCommit
                 } catch (_: SQLException) {
-                    // The connection is being closed anyway.
                 }
             }
         }

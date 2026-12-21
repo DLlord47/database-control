@@ -30,22 +30,18 @@ data class DatabaseConfig(
             requireTestSuffix: Boolean,
         ): DatabaseConfig {
             val appPassword =
-                env["DB_APP_PASSWORD"]
-                    ?: error("Environment variable DB_APP_PASSWORD is not set")
+                env["DB_APP_PASSWORD"] ?: error("Environment variable DB_APP_PASSWORD is not set")
             val migratorPassword =
-                env["DB_MIGRATOR_PASSWORD"]
-                    ?: error("Environment variable DB_MIGRATOR_PASSWORD is not set")
+                env["DB_MIGRATOR_PASSWORD"] ?: error("Environment variable DB_MIGRATOR_PASSWORD is not set")
             if (requireTestSuffix) {
                 require(database.endsWith("_test")) {
                     "Test database name must end with '_test', got '$database'"
                 }
             }
             val port =
-                (env["DB_PORT"] ?: "3306").toIntOrNull()
-                    ?: error("DB_PORT must be an integer")
+                (env["DB_PORT"] ?: "3306").toIntOrNull() ?: error("DB_PORT must be an integer")
             val poolSize =
-                (env["DB_POOL_SIZE"] ?: "10").toIntOrNull()
-                    ?: error("DB_POOL_SIZE must be an integer")
+                (env["DB_POOL_SIZE"] ?: "10").toIntOrNull() ?: error("DB_POOL_SIZE must be an integer")
             return DatabaseConfig(
                 host = env["DB_HOST"] ?: "localhost",
                 port = port,
@@ -60,10 +56,6 @@ data class DatabaseConfig(
     }
 }
 
-/**
- * Reads key-value pairs from a local `.env` file. Real environment variables
- * take precedence over the file, so the same configuration works in CI and locally.
- */
 fun loadEnvironment(envFile: File = File(".env")): Map<String, String> {
     val result = mutableMapOf<String, String>()
     if (envFile.isFile) {

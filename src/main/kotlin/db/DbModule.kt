@@ -9,10 +9,6 @@ import db.service.LogService
 import db.service.StatisticsService
 import db.service.UserService
 
-/**
- * Entry point of the database module. Create one instance per application and
- * share it between threads; every operation borrows a connection from the pool.
- */
 class DbModule private constructor(
     val config: DatabaseConfig,
     internal val database: Database,
@@ -31,10 +27,6 @@ class DbModule private constructor(
     }
 
     companion object {
-        /**
-         * Runs Flyway migrations with the migrator account and opens the
-         * application connection pool with the restricted runtime account.
-         */
         fun connect(
             config: DatabaseConfig = DatabaseConfig.fromEnv(),
             migrate: Boolean = true,
